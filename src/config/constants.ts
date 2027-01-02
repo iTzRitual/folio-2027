@@ -297,7 +297,7 @@ export const CONFIG = {
       PAD_CENTER: { x: .338, z: -.029 },
       KEYBOARD_OFFSET_X: -.052,
       TABLET_ASPECT: [.565, .79],
-      SPEAKERS: { offset: .341, tabletOffset: .41, z: -.498 },
+      SPEAKERS: { offset: .341, tabletOffset: .41, z: -.498, finish: "#704736" },
       BOARD: { x: .004, y: .793, z: -.634 },
       PORTRAIT_FRAME: { x: .588, y: 1.04, z: -.686 },
       RONALDO_FRAME: { x: .599, y: .606, z: -.686 },

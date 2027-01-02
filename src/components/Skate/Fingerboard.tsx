@@ -11,7 +11,7 @@ import { skateAudio, type SkateAudio } from "@/lib/skate/audio";
 import action from "../Workstation/action.module.css";
 import styles from "./skate.module.css";
 import { SceneBoundary } from "../SceneBoundary";
-import { EdifierSpeakers } from "../EdifierSpeakers";
+import { EdifierSpeakers, SpeakerPair } from "../EdifierSpeakers";
 import { SceneAction } from "../Workstation/SceneAction";
 import { actionProjection } from "../Workstation/actionProjection";
 import { loadSession } from "./loadSession";
@@ -107,6 +107,7 @@ export function Fingerboard({ framing, portrait, supportY, lockRef }: {
     if (enabled && passage?.motion.enterRide()) void launch();
   }, .65);
 
+  const blocks = <SpeakerPair supportY={0} portrait />;
   return <group name="Fingerboard" position-y={supportY} ref={anchor}>
     <Html calculatePosition={origin} onOcclude={() => {}} wrapperClass="workstation-control-overlay" zIndexRange={[4, 4]}>
       <SceneAction ref={button} item="deck" aria-haspopup="dialog" label={failed ? "Retry fingerboard" : "Ride fingerboard"} hidden
@@ -115,8 +116,8 @@ export function Fingerboard({ framing, portrait, supportY, lockRef }: {
         <span className={action.bracket}>Loading park · Cancel</span>
       </button>}
     </Html>
-    {session && portrait && <SceneBoundary>
-      <Suspense fallback={null}><EdifierSpeakers supportY={0} portrait /></Suspense>
+    {session && portrait && <SceneBoundary fallback={blocks}>
+      <Suspense fallback={blocks}><EdifierSpeakers supportY={0} portrait /></Suspense>
     </SceneBoundary>}
     {session && <session.View ready={session.ready} keyboard={session.keyboard} audio={session.audio} portrait={portrait} close={close} />}
   </group>;

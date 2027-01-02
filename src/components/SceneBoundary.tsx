@@ -4,6 +4,7 @@ import { Component, type ReactNode } from "react";
 
 export class SceneBoundary extends Component<{
   children: ReactNode;
+  fallback?: ReactNode;
   onFailure?: (error: unknown) => void;
 }, { failed: boolean }> {
   state = { failed: false };
@@ -17,6 +18,6 @@ export class SceneBoundary extends Component<{
   }
 
   render() {
-    return this.state.failed ? null : this.props.children;
+    return this.state.failed ? this.props.fallback ?? null : this.props.children;
   }
 }
