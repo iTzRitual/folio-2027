@@ -30,7 +30,23 @@ export const FONTS = {
 
 const featuredSleeve = "/textures/pressings/fire-jericho";
 const packedModels: Record<string, string> = JSON.parse(process.env.FOLIO_MODELS ?? "{}");
-const roomModel = (name: string) => packedModels[name] ?? `/glbs/${name}.glb`;
+type DeviceHints = {
+  deviceMemory?: number;
+  connection?: { saveData?: boolean; effectiveType?: string };
+};
+
+export function preferCompactModels(device: Navigator & DeviceHints, shortEdge: number) {
+  const network = device.connection;
+  return !!network?.saveData || ["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") ||
+    (device.maxTouchPoints > 0 && shortEdge <= 540) ||
+    (device.hardwareConcurrency > 0 && device.hardwareConcurrency <= 4) ||
+    (device.deviceMemory ?? Infinity) <= 4;
+}
+
+export const compactModels = typeof window !== "undefined" &&
+  preferCompactModels(window.navigator, Math.min(window.innerWidth, window.innerHeight));
+const roomModel = (name: string, fallback = `/glbs/${name}.glb`) =>
+  (compactModels ? packedModels["compact/" + name] : undefined) ?? packedModels[name] ?? fallback;
 
 const SCROLL_TIMELINE_VIEWPORTS = 1.5;
 
@@ -255,7 +271,7 @@ export const CONFIG = {
       RAIL: { swipe: .42, foot: 1.65, head: 1.54, step: .31, clearance: 2.25, slope: .815, minSlope: .372 },
     },
     PHONE: {
-      MODEL_URL: "/glbs/hands-e/phone.glb",
+      MODEL_URL: roomModel("hands-e/phone"),
       DISPLAY_WIDTH: 69,
       DISPLAY_HEIGHT: 149,
       GRIP: {
@@ -580,7 +596,7 @@ export const CONFIG = {
       },
       EDGE_ANGLE: .39,
       EDGE_SUPPORT: .023,
-      HAND_URL: "/glbs/hands-e/paper.glb?v=fingertip-slide",
+      HAND_URL: roomModel("hands-e/paper", "/glbs/hands-e/paper.glb?v=fingertip-slide"),
       SETTLE_AT: .945,
       GRIP_INSET: .0016,
       GRIP_Y: -.0024,

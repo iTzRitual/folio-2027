@@ -16,7 +16,7 @@ export default async function nextConfig(phase: string): Promise<NextConfig> {
     outputFileTracingExcludes: { "/*": ["./raw/hands-e/**/*"] },
     async headers() {
       return [{
-        source: "/glbs/packed/:version/:file",
+        source: "/glbs/packed/:version/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       }];
     },

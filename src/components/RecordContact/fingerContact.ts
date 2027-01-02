@@ -32,6 +32,10 @@ export const contactShader = `
   }
 `;
 
+export function paperVertex(hand: Mesh, index: number) {
+  return hand.userData.landmarks?.[index] ?? index;
+}
+
 export function createFingerContact() {
   const tips = contacts.map(() => new Vector3());
   const joints = contacts.map(() => new Vector3());
@@ -45,8 +49,8 @@ export function createFingerContact() {
       if (!contact.value) return;
       hand.updateMatrix();
       for (let i = 0; i < contacts.length; i++) {
-        hand.getVertexPosition(contacts[i][0], tips[i]).applyMatrix4(hand.matrix);
-        hand.getVertexPosition(contacts[i][1], joints[i]).applyMatrix4(hand.matrix);
+        hand.getVertexPosition(paperVertex(hand, contacts[i][0]), tips[i]).applyMatrix4(hand.matrix);
+        hand.getVertexPosition(paperVertex(hand, contacts[i][1]), joints[i]).applyMatrix4(hand.matrix);
       }
     },
   };

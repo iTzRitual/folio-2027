@@ -2,13 +2,17 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { MeshoptEncoder } from "meshoptimizer/encoder";
-import { MeshoptDecoder } from "meshoptimizer/decoder";
+import { Logger, NodeIO } from "@gltf-transform/core";
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
+import { draco, simplify, textureCompress } from "@gltf-transform/functions";
+import draco3d from "draco3dgltf";
+import sharp from "sharp";
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
+import { simplifyGrip } from "./pack-grip.mjs";
 
-const models = [
-  "controller", "crt-monitor", "edifier-r1280dbs", "g-pro-wireless", "keyboard",
-  "music-cabinet", "qck-hard", "skateboard-deck", "turntable",
-];
+const full = ["controller", "crt-monitor", "edifier-r1280dbs", "g-pro-wireless", "music-cabinet", "skateboard-deck"];
+const compact = ["controller", "edifier-r1280dbs", "g-pro-wireless", "music-cabinet", "skateboard-deck", "hands-e/paper", "hands-e/phone"];
+const lossless = ["keyboard", "qck-hard", "turntable"];
 const extension = "EXT_meshopt_compression";
 const aligned = size => Math.ceil(size / 4) * 4;
 
@@ -71,19 +75,45 @@ function pack(source) {
   return Buffer.concat([header, json, Buffer.alloc(aligned(json.length) - json.length, 32), binHeader, ...chunks]);
 }
 
+function publish(urls, name, bytes, low = false) {
+  const version = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
+  const file = name + ".glb";
+  const folder = path.join("public/glbs/packed", version);
+  mkdirSync(path.join(folder, path.dirname(file)), { recursive: true });
+  writeFileSync(path.join(folder, file), bytes);
+  urls[(low ? "compact/" : "") + name] = `/glbs/packed/${version}/${file}`;
+}
+
 export async function packWorkstation() {
-  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).setLogger(new Logger(Logger.Verbosity.ERROR))
+    .registerDependencies({
+      "draco3d.encoder": await draco3d.createEncoderModule(),
+      "meshopt.decoder": MeshoptDecoder,
+      "meshopt.encoder": MeshoptEncoder,
+    });
   const urls = {};
-  for (const name of models) {
-    const file = name + ".glb";
-    const source = readFileSync(path.join("public/glbs", file));
-    const packed = pack(source);
-    if (packed.length >= source.length) continue;
-    const version = createHash("sha256").update(packed).digest("hex").slice(0, 16);
-    const folder = path.join("public/glbs/packed", version);
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(path.join(folder, file), packed);
-    urls[name] = `/glbs/packed/${version}/${file}`;
+  for (const name of lossless) {
+    publish(urls, name, pack(readFileSync(`public/glbs/${name}.glb`)));
+  }
+  for (const low of [false, true]) {
+    for (const name of low ? compact : full) {
+      const doc = await io.read(`public/glbs/${name}.glb`);
+      if (name.startsWith("hands-e/")) {
+        simplifyGrip(doc, name === "hands-e/paper");
+        doc.createExtension(EXTMeshoptCompression).setRequired(true)
+          .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+      } else {
+        if (low) {
+          await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: .55, error: .0008, lockBorder: true }));
+          await doc.transform(textureCompress({
+            encoder: sharp, targetFormat: "webp", quality: 90, resize: [1024, 1024], formats: /jpeg/,
+          }));
+        }
+        await doc.transform(draco({ quantizePosition: 16, quantizeNormal: 12, quantizeTexcoord: 14, encodeSpeed: 3, decodeSpeed: 6 }));
+      }
+      publish(urls, name, await io.writeBinary(doc), low);
+    }
   }
   return urls;
 }

@@ -5,7 +5,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createLandscapePhone, createPaper, createPhone } from "@/components/Hands/grip";
 import { createRecordJourney } from "@/components/RecordContact/camera";
-import { createFingerContact } from "@/components/RecordContact/fingerContact";
+import { createFingerContact, paperVertex } from "@/components/RecordContact/fingerContact";
 import { createPaperSurface } from "@/components/RecordContact/paper";
 import { turnPreviews } from "@/app/lab/messages/paperTurn";
 import { createLetterPose, createReadingGrip, paperHeight, paperLift, paperProgress, paperWidth } from "@/components/RecordContact/letterPose";
@@ -235,7 +235,7 @@ const forearm = [26510, 26470, 26430, 26390];
 function centerOf(mesh: Mesh, indices: number[]) {
   const point = new Vector3();
   const sum = new Vector3();
-  for (const index of indices) sum.add(mesh.getVertexPosition(index, point));
+  for (const index of indices) sum.add(mesh.getVertexPosition(paperVertex(mesh, index), point));
   return sum.divideScalar(indices.length);
 }
 
@@ -276,7 +276,7 @@ function testPhoneHandoff(rig: ReturnType<typeof createPaper>) {
       const { clip, offset } = pose(t, 1);
       rig.pose(t, aspect, 1);
       rig.model.updateMatrix();
-      rig.model.getVertexPosition(11302, tip).applyMatrix4(rig.model.matrix).add(offset).applyMatrix4(clip);
+      rig.model.getVertexPosition(paperVertex(rig.model, 11302), tip).applyMatrix4(rig.model.matrix).add(offset).applyMatrix4(clip);
       if (!frame) {
         vertices(point => {
           point.add(offset).applyMatrix4(clip);
@@ -359,7 +359,7 @@ function testFingertips(rig: ReturnType<typeof createPaper>) {
         }
         for (const [i, id] of pads.entries()) {
           previous.copy(points[i]);
-          const p = mesh.getVertexPosition(id, points[i]).applyMatrix4(mesh.matrix);
+          const p = mesh.getVertexPosition(paperVertex(mesh, id), points[i]).applyMatrix4(mesh.matrix);
           if (shadow.uniforms.contact.value > 0) assert.ok(p.equals(shadow.uniforms.fingertips.value[i]), `Detached fingertip shadow ${i} at ${t}`);
           if (t > paper.TOUCH) assert.ok(previous.distanceTo(p) < .006, `Jump at fingertip ${i}, t=${t}`);
           if (t === paper.TOUCH) {
@@ -371,7 +371,7 @@ function testFingertips(rig: ReturnType<typeof createPaper>) {
           assert.ok(p.distanceTo(contacts[i]) < .002, `Pad ${i} slips at ${t}`);
         }
         if (t === paper.UNDER_EDGE) {
-          mesh.getVertexPosition(18899, anchor).applyMatrix4(mesh.matrix);
+          mesh.getVertexPosition(paperVertex(mesh, 18899), anchor).applyMatrix4(mesh.matrix);
           assert.ok(anchor.x > -paperWidth / 2 && anchor.z < 0 && anchor.z > -.001, "Index must support the edge before lift");
         }
       }
