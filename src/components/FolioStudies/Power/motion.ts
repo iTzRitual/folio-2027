@@ -16,7 +16,7 @@ const face = span / inkWidth;
 const band = width * face * fieldHeight;
 
 export const field = {
-  width: `min(100vw, ${100 * width / height}vh)`,
+  width: `min(100cqw, ${100 * width / height}cqh)`,
   aspectRatio: width / band,
   view: `0 ${(height - band) / 2} ${width} ${band}`,
   pitch: SIGNATURE.em * POWER.pitch,

@@ -162,17 +162,7 @@ export async function checkLoadingBrowser(devtools, sessionId, base) {
   await send("Network.enable");
   await send("Network.setBlockedURLs", { urls: ["*edifier-r1280dbs*", "*/pressings/shelf.webp*"] });
   await send("Network.setCacheDisabled", { cacheDisabled: true });
-  await send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 205000, uploadThroughput: 625000 });
   await send("Page.navigate", { url: new URL("/", base).href });
-  const read = '[...document.querySelectorAll("button")].find(b => b.textContent === "Read portfolio")';
-  await wait("!!" + read);
-  await evaluate(read + ".click()");
-  await wait('document.activeElement?.matches("[data-renderer-fallback=true]") && !document.querySelector(".js-only-app") && document.body.style.overflow !== "hidden"');
-  assert.equal(await evaluate('document.querySelectorAll("main").length'), 1);
-  await evaluate("scrollTo(0, 800)");
-  await wait("scrollY > 750");
-  await send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  await evaluate('document.querySelector("[data-renderer-fallback=true] button").click()');
   const studio = 'document.querySelector("[data-passage=studio]:not([hidden])")';
   await wait(studio + ' && !document.querySelector("[data-loader-count]")');
   assert.equal(await evaluate('document.querySelector("[data-studio-status]").dataset.studioStatus'), "ready");
@@ -189,7 +179,20 @@ export async function checkLoadingBrowser(devtools, sessionId, base) {
     await send("Page.navigate", { url: new URL("/", base).href });
     await wait(`typeof window.releaseRoomModel === 'function' && !!document.querySelector('[data-renderer-status="ready"]')`);
     await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: delay.identifier });
-    await evaluate("new Promise(resolve => setTimeout(resolve, 2200))");
+    await evaluate("new Promise(resolve => setTimeout(resolve, 4500))");
+    assert.equal(await evaluate('Array.from(document.querySelectorAll("button")).some(button => button.textContent === "Read portfolio")'), false);
+    if (width > height) {
+      const scales = await evaluate(`(() => {
+        const sheet = document.querySelector("[data-loading-marker]").parentElement;
+        sheet.style.height = "265px";
+        const white = sheet.querySelector("svg").getScreenCTM();
+        const raster = sheet.querySelector("pattern").ownerSVGElement.getScreenCTM();
+        const sizes = [white.a, raster.a, white.e, raster.e];
+        sheet.style.removeProperty("height");
+        return sizes;
+      })()`);
+      assert.ok(Math.abs(scales[0] - scales[1]) < .0001 && Math.abs(scales[2] - scales[3]) < .1, "The white name and CRT raster share the visible height in landscape");
+    }
     assert.ok(await evaluate(`!!document.querySelector('[data-studio-status=loading]') &&
       !!document.querySelector('[data-loader-count]') && window.loadingSample.exit === 0 && window.loadingSample.values.at(-1) < 100`),
     `The mobile loader waits for ${file} after the portfolio is ready`);
@@ -209,5 +212,5 @@ export async function checkLoadingBrowser(devtools, sessionId, base) {
   }
   await send("Page.navigate", { url: "about:blank" });
   await wait("location.href === 'about:blank'");
-  return "PASS: held mobile hand and phone models, immediate CV, first and repeat visits, direct studio links, reduced motion, reading during a slow load and entering without speakers or the record cover atlas.";
+  return "PASS: held mobile hand and phone models, immediate CV, first and repeat visits, direct studio links, reduced motion, aligned landscape type during a slow load and entering without speakers or the record cover atlas.";
 }

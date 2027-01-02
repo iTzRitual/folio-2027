@@ -945,7 +945,6 @@ export const CONFIG = {
     VSCODE_SOURCE_REFRESH_MS: 1000,
   },
   loader: {
-    READING_OPTION_MS: 4000,
     ESTIMATE_MS: 24000,
     ASSET_BOOST: .5,
     SCENE_BOOST: .25,

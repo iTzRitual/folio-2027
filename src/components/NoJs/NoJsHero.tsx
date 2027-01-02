@@ -1,6 +1,6 @@
 import { heroContent, fallbackContent } from "@/data/content";
 
-export function NoJsHero({ rendererFailed = false, onInteractive }: { rendererFailed?: boolean; onInteractive?: () => void }) {
+export function NoJsHero({ rendererFailed = false }: { rendererFailed?: boolean }) {
     return (
         <div className="flex flex-col gap-16 min-h-screen items-center justify-center">
             <div className="flex flex-col gap-4">
@@ -14,11 +14,7 @@ export function NoJsHero({ rendererFailed = false, onInteractive }: { rendererFa
                     {heroContent.subtitle}
                 </p>
             </div>
-            {onInteractive ? (
-                <button type="button" className="font-karla underline underline-offset-4 py-3 px-4" onClick={onInteractive}>
-                    {fallbackContent.interactive}
-                </button>
-            ) : <div className="flex border border-(--text-secondary) rounded-lg p-4 gap-4 w-fit self-center mx-[8.5%]">
+            <div className="flex border border-(--text-secondary) rounded-lg p-4 gap-4 w-fit self-center mx-[8.5%]">
                 <div className="bg-(--text-secondary) rounded-full self-center inline-flex h-8 w-8 shrink-0 items-center justify-center text-(--bg) font-black">
                     !
                 </div>
@@ -33,7 +29,7 @@ export function NoJsHero({ rendererFailed = false, onInteractive }: { rendererFa
                         </>
                     )}
                 </div>
-            </div>}
+            </div>
         </div>
     );
 }

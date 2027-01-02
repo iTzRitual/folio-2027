@@ -6,6 +6,7 @@
   --cool-gain: .43;
   --phosphor: #d7edff;
   position: fixed;
+  container-type: size;
   inset: 0;
   overflow: hidden;
   color: var(--text-primary);
