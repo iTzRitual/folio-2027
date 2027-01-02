@@ -1,5 +1,5 @@
 import { MathUtils, PlaneGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3, Vector4, type Texture, type WebGLRenderer } from "three";
-import { CONFIG } from "@/config/constants";
+import { compactModels, CONFIG } from "@/config/constants";
 import type { ProjectPost } from "@/context/WorkPreviewContext";
 import { coastRail, curvedRail, RAIL, railModes, type RailMode } from "@/config/studyRail";
 import { curlUniforms } from "@/lib/detailsCurl";
@@ -10,6 +10,9 @@ import { createInversion } from "./inversion";
 import { joinPlate, reel, type Sample } from "./materials";
 import { coastOffset, createSpine } from "@/lib/rail/spine";
 import { railOffset, type Transport } from "@/lib/rail/transport";
+
+const smallPreviews = new Set(["magscan", "galactic-reborn", "folio-2026", "sparkball"]
+  .map(slug => `/media/projects/${slug}/teaser.mp4`));
 
 function fit(sample: Sample, aspect: number, inset?: readonly [number, number]) {
   const [left, top, w, h] = sample.box;
@@ -111,7 +114,8 @@ export function railFilm(vertical?: VerticalPlayback) {
       if (closed) return;
       if (prepareLoops) {
         for (const [index, { project, plates }] of reel.entries()) {
-          const video = createPlayer(plates[0].motion?.src ?? project.loop);
+          const src = plates[0].motion?.src ?? project.loop;
+          const video = createPlayer(compactModels && smallPreviews.has(src) ? src.replace("teaser.mp4", "mobile.mp4") : src);
           video.preload = "auto";
           prepared.set(index, { index, video });
         }
