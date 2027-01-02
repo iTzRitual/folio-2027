@@ -366,15 +366,21 @@ export async function checkMobileBrowser(devtools, sessionId, base) {
     assert.ok(await evaluate(`(() => {
       const row = Array.from(document.querySelectorAll("[data-desk-nav]:not([hidden])"));
       const screen = ${login}.getBoundingClientRect();
-      let previous = 0;
-      return row.map(el => el.dataset.deskNav).join() === "cabinet,portfolio,vinyl" && row.every(el => {
-        const r = el.getBoundingClientRect();
-        const fits = r.width >= 44 && r.height >= 44 && r.left >= previous && r.right <= innerWidth &&
-          r.top > screen.bottom && r.bottom <= innerHeight && el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
-        previous = r.right;
-        return fits;
+      const bounds = row.map(el => el.getBoundingClientRect());
+      const [cabinet, portfolio, vinyl] = bounds;
+      const separated = (a, b) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+      if (row.map(el => el.dataset.deskNav).join() !== "cabinet,portfolio,vinyl") return false;
+      const layout = innerWidth > innerHeight
+        ? cabinet.right < screen.left && vinyl.right < screen.left && cabinet.bottom <= vinyl.top &&
+          portfolio.left > screen.right && screen.width > innerHeight * .46
+        : cabinet.right <= portfolio.left && portfolio.right <= vinyl.left && bounds.every(r => r.top > screen.bottom);
+      return layout && row.every((el, i) => {
+        const r = bounds[i];
+        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth &&
+          r.top >= 0 && r.bottom <= innerHeight && bounds.every(other => other === r || separated(r, other)) &&
+          el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
       });
-    })()`), `Desk navigation has three distinct touch targets below the screen at ${width} × ${height}`);
+    })()`), `Desk navigation clears the monitor and keeps three touch targets at ${width} × ${height}`);
     if (width === 320 || width === 712) continue;
     await wait(`!!${login}`);
     await flick(-1);

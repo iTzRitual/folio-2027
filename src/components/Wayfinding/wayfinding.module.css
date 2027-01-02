@@ -193,19 +193,10 @@
 }
 
 .cue[data-desk-nav], .portfolio[data-desk-nav], .sleeve[data-desk-nav][data-shelf-link] {
-  --side: max(4px, env(safe-area-inset-left), env(safe-area-inset-right));
-  --row: min(440px, 100vw - 2 * var(--side));
-  --offset: 0;
-  inset: auto auto max(24px, 10dvh, 18px + env(safe-area-inset-bottom)) calc(50% + var(--row) * var(--offset)) !important;
-  translate: -50% 50%;
-  width: calc(var(--row) * .30);
   height: 48px;
   border-radius: 0;
   z-index: 31;
 }
-.cue[data-desk-nav] { --offset: -.347 }
-.sleeve[data-desk-nav][data-shelf-link] { --offset: .347 }
-.portfolio[data-desk-nav] { width: calc(var(--row) * .39) }
 .cue[data-desk-nav]::before, .cue[data-desk-nav] .caption { display: none }
 .cue[data-desk-nav] .sign > span:not(.caption) { display: inline }
 :is(.cue, .sleeve, .portfolio)[data-desk-nav] > span {
@@ -214,8 +205,30 @@
   padding: 5px 4px;
   gap: 4px;
 }
-@media (orientation: landscape) {
+@media (orientation: portrait) {
   .cue[data-desk-nav], .portfolio[data-desk-nav], .sleeve[data-desk-nav][data-shelf-link] {
-    bottom: max(24px, 8dvh, 15px + env(safe-area-inset-bottom)) !important;
+    --side: max(4px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --row: min(440px, 100vw - 2 * var(--side));
+    --offset: 0;
+    inset: auto auto max(24px, 10dvh, 18px + env(safe-area-inset-bottom)) calc(50% + var(--row) * var(--offset)) !important;
+    translate: -50% 50%;
+    width: calc(var(--row) * .30);
+  }
+  .cue[data-desk-nav] { --offset: -.347 }
+  .sleeve[data-desk-nav][data-shelf-link] { --offset: .347 }
+  .portfolio[data-desk-nav] { width: calc(var(--row) * .39) }
+}
+@media (orientation: landscape) {
+  .cue[data-desk-nav], .sleeve[data-desk-nav][data-shelf-link] {
+    inset: var(--level) auto auto max(5vw, env(safe-area-inset-left)) !important;
+    translate: 0 -50%;
+    width: max-content;
+    justify-items: start;
+  }
+  .cue[data-desk-nav] { --level: 43dvh }
+  .sleeve[data-desk-nav][data-shelf-link] { --level: 72dvh }
+  .portfolio[data-desk-nav] {
+    inset: max(4dvh, env(safe-area-inset-top)) max(5vw, env(safe-area-inset-right)) auto auto;
+    translate: none;
   }
 }

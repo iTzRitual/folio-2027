@@ -315,8 +315,6 @@ export const CONFIG = {
       CONTROL_RADIUS: 15,
       SCREEN_WIDTH: .528,
       SCREEN_HEIGHT_LIMIT: .36,
-      WIDE_HEIGHT_LIMIT: .29,
-      WIDE_SCREEN_Y: -.32,
       FOCUS_HEIGHT_LIMIT: .556,
       SCREEN_Y: -.12,
       FOCUS_WIDTH: .87,
