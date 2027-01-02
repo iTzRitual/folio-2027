@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Logger, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
-import { draco, simplify, textureCompress } from "@gltf-transform/functions";
+import { draco, simplifyPrimitive, textureCompress, weld } from "@gltf-transform/functions";
 import draco3d from "draco3dgltf";
 import sharp from "sharp";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
@@ -105,7 +105,13 @@ export async function packWorkstation() {
           .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
       } else {
         if (low) {
-          await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: .55, error: .0008, lockBorder: true }));
+          await doc.transform(weld({ overwrite: false }));
+          for (const mesh of doc.getRoot().listMeshes()) {
+            if (mesh.getName() === "Front baffle" || mesh.listParents().some(node => node.getName() === "krzyzaki")) continue;
+            for (const primitive of mesh.listPrimitives()) {
+              simplifyPrimitive(primitive, { simplifier: MeshoptSimplifier, ratio: .55, error: .0008, lockBorder: true });
+            }
+          }
           await doc.transform(textureCompress({
             encoder: sharp, targetFormat: "webp", quality: 90, resize: [1024, 1024], formats: /jpeg/,
           }));

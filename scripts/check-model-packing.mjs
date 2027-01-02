@@ -29,6 +29,11 @@ for (const [key, url] of Object.entries(urls)) {
   if (name === key) assert.equal(triangles(result), triangles(source), key);
   else {
     assert(triangles(result) < triangles(source), key);
+    const keep = name === "controller" ? "krzyzaki" : name === "edifier-r1280dbs" ? "Graphite textured baffle" : null;
+    if (keep) {
+      const count = root => root.listNodes().find(node => node.getName() === keep).getMesh().listPrimitives()[0].getIndices().getCount();
+      assert.equal(count(result), count(source), keep);
+    }
     compact[name] = url;
   }
   console.log(key, encoded.length, "bytes", triangles(result), "triangles");
