@@ -355,6 +355,7 @@ export const CONFIG = {
     HIGH_DPR: 1.5,
   },
   scene: {
+    CONTEXT_RECOVERY_MS: 6000,
     CAMERA_FOV: 75,
     CAMERA_REST_Z: 5,
     DETAILS_GROUP_Z: -0.05,

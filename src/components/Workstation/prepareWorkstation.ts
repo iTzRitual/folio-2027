@@ -99,6 +99,12 @@ export function warmWorkstation({ gl, camera, world, surface, subject, portfolio
   let linked: (() => boolean) | undefined;
   let timer: number;
   const step = () => {
+    if (gl.getContext().isContextLost()) {
+      linked = undefined;
+      index = 0;
+      timer = window.setTimeout(step, CONFIG.workstation.SHADER_POLL_MS);
+      return;
+    }
     const previous = gl.getRenderTarget();
     const face = gl.getActiveCubeFace();
     const mip = gl.getActiveMipmapLevel();

@@ -139,6 +139,9 @@ export function PhoneReveal({
       gl.initRenderTarget(sheet);
     }
     blank.current = true;
+    const restore = () => { blank.current = true; };
+    gl.domElement.addEventListener("webglcontextrestored", restore);
+    return () => gl.domElement.removeEventListener("webglcontextrestored", restore);
   }, [gl, target, sheet, size.width, size.height]);
   useEffect(
     () => () => {

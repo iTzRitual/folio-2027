@@ -56,14 +56,44 @@ export async function checkRecoveryBrowser(devtools, sessionId, base, artifactRo
   await wait("document.querySelector('[data-renderer-status]')?.dataset.rendererStatus === 'failed'", "critical model load failure");
   await fallback("recovery-critical-asset");
   await send("Network.setBlockedURLs", { urls: [] });
-  await navigate("/lab/regression?fixture=portfolio");
-  await wait("document.querySelector('[data-portfolio-fixture]')?.dataset.rendererStatus === 'ready'", "complete scene readiness");
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await navigate("/");
+  await wait(`document.querySelector('[data-renderer-status="ready"]') && document.querySelector('[data-passage=studio]:not([hidden])') &&
+    !document.querySelector('[data-loader-count]') && document.body.style.overflow !== "hidden"`, "mobile scene ready");
+  await evaluate(`window.mainCanvas = document.querySelector('.workstation-canvas canvas');
+    const child = document.createElement('canvas');
+    mainCanvas.parentElement.append(child);
+    child.dispatchEvent(new Event('webglcontextlost', {cancelable: true}));
+    child.remove();
+    scrollTo(0, document.querySelector('[data-record-distance]').offsetTop - innerHeight)`);
+  await wait(`!!document.querySelector('[data-cv-cue]:not([hidden])')`, "desk survives an unrelated canvas loss");
+  await evaluate(`window.deskY = scrollY;
+    window.deviceGL = mainCanvas.getContext('webgl2');
+    window.lose = deviceGL.getExtension('WEBGL_lose_context');
+    lose.loseContext()`);
+  await wait(`deviceGL.isContextLost() && !!document.querySelector('[data-context-lost]')`, "temporary WebGL loss");
+  await evaluate('lose.restoreContext()');
+  await wait(`!deviceGL.isContextLost() && !document.querySelector('[data-context-lost]') &&
+    document.querySelector('.workstation-canvas canvas') === mainCanvas &&
+    !!document.querySelector('[data-renderer-status="ready"]')`, "restore the same canvas");
+  await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`);
+  assert.ok(await evaluate("Math.abs(deskY - scrollY) < 2"));
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.no-js-fallback')).display"), "none");
+  const restored = await send("Page.captureScreenshot", { format: "png" });
+  await writeFile(path.join(artifactRoot, "recovery-mobile-restored.png"), Buffer.from(restored.data, "base64"));
+  await evaluate(`document.querySelector('[data-cv-cue]').click()`);
+  await wait(`!!document.querySelector('[data-cabinet-paper]:not([hidden])')`, "cabinet works after restoration");
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await navigate("/");
+  await wait("document.querySelector('[data-renderer-status]')?.dataset.rendererStatus === 'ready' && !document.querySelector('[data-loader-count]') && !!document.querySelector('[data-passage=studio]:not([hidden])') && document.documentElement.style.overflow !== 'hidden'", "complete scene readiness");
   await evaluate(`history.pushState(null, "", "/projects/magscan");
     dispatchEvent(new PopStateEvent("popstate"))`);
   await wait("document.documentElement.style.overflow === 'hidden'", "owned study scroll lock");
-  await evaluate("document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()");
-  await wait("document.querySelector('[data-portfolio-fixture]')?.dataset.rendererStatus === 'failed'", "native context loss recovery");
-  assert.equal(await evaluate("document.querySelector('[data-portfolio-fixture] canvas')"), null);
+  await evaluate("document.querySelector('.workstation-canvas canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()");
+  await wait("document.querySelector('[data-renderer-status]')?.dataset.rendererStatus === 'failed'", "native context loss recovery");
+  assert.equal(await evaluate("document.querySelector('[data-renderer-status] canvas')"), null);
   assert.equal(await evaluate("scrollY"), 0);
   await fallback("recovery-context-loss");
   await send("Emulation.setScriptExecutionDisabled", { value: true });
@@ -72,5 +102,5 @@ export async function checkRecoveryBrowser(devtools, sessionId, base, artifactRo
   await fallback("recovery-no-javascript");
   await send("Emulation.setScriptExecutionDisabled", { value: false });
   await send("Emulation.clearDeviceMetricsOverride");
-  return "PASS: missing WebGL, critical asset failure, native context loss during a locked study and disabled JavaScript preserve complete HTML content, keyboard contact and native scrolling.";
+  return "PASS: missing WebGL, critical asset failure, temporary mobile context loss, permanent context loss during a locked study and disabled JavaScript preserve complete HTML content, keyboard contact and native scrolling.";
 }

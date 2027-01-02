@@ -99,6 +99,12 @@ function StudioEnvironment() {
   const gl = useThree(state => state.gl);
   const scene = useThree(state => state.scene);
   const environment = useEnvironment({ files: W.ENVIRONMENT_URL });
+  const [generation, setGeneration] = useState(0);
+  useEffect(() => {
+    const restore = () => setGeneration(value => value + 1);
+    gl.domElement.addEventListener("webglcontextrestored", restore);
+    return () => gl.domElement.removeEventListener("webglcontextrestored", restore);
+  }, [gl]);
   useLayoutEffect(() => {
     const generator = new PMREMGenerator(gl);
     try {
@@ -112,7 +118,7 @@ function StudioEnvironment() {
     } finally {
       generator.dispose();
     }
-  }, [gl, scene, environment]);
+  }, [gl, scene, environment, generation]);
   useEffect(() => () => environment.dispose(), [environment]);
   return null;
 }
@@ -279,20 +285,51 @@ export default function Scene({
       throw error;
     }
   }, [isDebug, onFailure]);
-  useEffect(() => {
-    const container = eventWrapperRef.current;
-    const onContextLost = (event: Event) => {
-      event.preventDefault();
-      onFailure(new Error("Portfolio WebGL context lost"));
-    };
-    container.addEventListener("webglcontextlost", onContextLost, { capture: true });
-    return () => container.removeEventListener("webglcontextlost", onContextLost, { capture: true });
-  }, [onFailure]);
-
   const [qualityTier, setQualityTier] = useState<SceneQualityTier>("balanced");
   const qualityTierRef = useRef<SceneQualityTier>("balanced");
   const lastQualityChangeRef = useRef(0);
   const redraw = useMemo(() => isDebug ? null : new WorkstationRedraw(), [isDebug]);
+
+  const renderer = useRef<WebGLRenderer | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  useEffect(() => {
+    const container = eventWrapperRef.current;
+    let waiting = false;
+    let timeout: number | undefined;
+    function watch() {
+      window.clearTimeout(timeout);
+      if (!waiting || document.hidden) return;
+      timeout = window.setTimeout(() => {
+        if (waiting && !document.hidden && renderer.current?.getContext().isContextLost()) {
+          onFailure(new Error("Portfolio WebGL context did not recover"));
+        }
+      }, CONFIG.scene.CONTEXT_RECOVERY_MS);
+    }
+    function lost(event: Event) {
+      if (event.target !== renderer.current?.domElement) return;
+      event.preventDefault();
+      if (waiting) return;
+      waiting = true;
+      setContextLost(true);
+      watch();
+    }
+    function restored(event: Event) {
+      if (!waiting || event.target !== renderer.current?.domElement) return;
+      waiting = false;
+      window.clearTimeout(timeout);
+      redraw?.invalidate();
+      setContextLost(false);
+    }
+    container.addEventListener("webglcontextlost", lost, true);
+    container.addEventListener("webglcontextrestored", restored, true);
+    document.addEventListener("visibilitychange", watch);
+    return () => {
+      window.clearTimeout(timeout);
+      container.removeEventListener("webglcontextlost", lost, true);
+      container.removeEventListener("webglcontextrestored", restored, true);
+      document.removeEventListener("visibilitychange", watch);
+    };
+  }, [onFailure, redraw]);
 
   const changeQuality = (
     direction: "incline" | "decline",
@@ -330,6 +367,7 @@ export default function Scene({
       data-studio-status={studioReady ? "ready" : "loading"}
       inert={active}
       data-gaming={active || undefined}
+      data-context-lost={contextLost || undefined}
       className="absolute inset-0 w-full h-full overflow-clip"
       style={{ touchAction: inputMode === "coarse" ? "pan-y pinch-zoom" : "auto" }}
     >
@@ -337,7 +375,7 @@ export default function Scene({
       <Canvas
         className="bg-transparent workstation-canvas"
         key="main-canvas"
-        frameloop={suspended ? "never" : startAnimation && sceneVisible ? "always" : "demand"}
+        frameloop={suspended || contextLost ? "never" : startAnimation && sceneVisible ? "always" : "demand"}
         eventSource={eventWrapperRef}
         eventPrefix="client"
         dpr={dprByTier[qualityTier]}
@@ -347,6 +385,7 @@ export default function Scene({
         }}
         gl={createRenderer}
         onCreated={(state) => {
+          renderer.current = state.gl;
           state.gl.localClippingEnabled = true;
         }}
       >

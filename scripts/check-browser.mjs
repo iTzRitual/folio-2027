@@ -132,7 +132,7 @@ try {
   const nullDock = process.argv.includes("--null-dock");
   const nullProfile = process.argv.includes("--profile-null");
   const nullRoute = nullGame || nullProfile;
-  const production = profiling || siteLoop || ((keyboard || nullRoute || nullDock) && process.argv.includes("--production"));
+  const production = profiling || siteLoop || ((keyboard || recovery || nullRoute || nullDock) && process.argv.includes("--production"));
   let base = urlIndex < 0 ? process.argv.slice(2).find(argument => !argument.startsWith("--")) : process.argv[urlIndex + 1];
   if (urlIndex >= 0 && !base) throw new Error("--url requires the development server URL");
   if (!base) {
@@ -145,7 +145,7 @@ try {
     server.stdout.on("data", record);
     server.stderr.on("data", record);
   }
-  const url = siteLoop ? new URL(base).href : new URL(nullRoute ? "/null" : loops ? "/lab/loops" : keyboard || mobile || profiling || loading || nullDock ? "/" : "/lab/regression", base).href;
+  const url = siteLoop ? new URL(base).href : new URL(nullRoute ? "/null" : loops ? "/lab/loops" : keyboard || mobile || profiling || loading || recovery || nullDock ? "/" : "/lab/regression", base).href;
   await waitForServer(url, server);
   browser = spawn(binary, [
     "--headless=new", "--no-first-run", "--no-default-browser-check",
