@@ -88,7 +88,7 @@ export function PortfolioEffects({ previewRef, loopView, redraw }: {
     const pipeline = pipelineRef.current;
     if (!pipeline) return;
     const page = loopView.page.current;
-    if (!compiled.current && portraitDesk(size.width, size.height) && page?.getObjectByName("BioPortrait")) {
+    if (!compiled.current && page?.getObjectByName("BioPortrait")) {
       const target = gl.getRenderTarget();
       try {
         gl.setRenderTarget(pipeline.composer.inputBuffer);
@@ -162,6 +162,10 @@ export function PortfolioEffects({ previewRef, loopView, redraw }: {
         pipeline.setAberrationEnabled(false);
         pipeline.header.setActive(false);
         preview(() => {
+          for (const program of gl.info.programs ?? []) {
+            program.getUniforms();
+            program.getAttributes();
+          }
           passage?.prepare(camera);
           pipeline.composer.render(0);
           passage?.capture(gl);

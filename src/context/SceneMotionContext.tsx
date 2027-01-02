@@ -111,7 +111,7 @@ export function SceneMotionProvider({ children }: { children: ReactNode }) {
         pointerIntensityRef.current > 0 ? velocityScale : 0,
       );
 
-    const scrollY = window.scrollY;
+    const scrollY = lenis?.limit ? lenis.scroll : window.scrollY;
     const scrollDelta =
       previousScrollYRef.current === null
         ? 0

@@ -1,5 +1,6 @@
 "use client";
 
+import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { CanvasTexture, MathUtils, SRGBColorSpace, type Mesh, type MeshBasicMaterial } from "three";
 import { CONFIG, FONTS } from "@/config/constants";
@@ -57,7 +58,11 @@ function Leaf({ src, tilt, rect, tint, ready, order, active }: {
     const { pxTo3DWidth: unit, pxTo3DHeight: vertical } = useHeroLayout();
     const image = useColorTexture(src);
     const map = useMemo(() => pageMap(image.image as HTMLImageElement, tint), [image, tint]);
-    useEffect(() => () => map.dispose(), [map]);
+    const gl = useThree(state => state.gl);
+    useEffect(() => {
+        gl.initTexture(map);
+        return () => map.dispose();
+    }, [gl, map]);
     const mesh = useRef<Mesh>(null);
     const elapsed = useRef(0);
     const reduced = usePrefersReducedMotion();

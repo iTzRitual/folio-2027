@@ -127,6 +127,7 @@ export function PhoneReveal({
   }, [still]);
   const { target, background, display, sheet, lens } = resources;
   const blank = useRef(true);
+  const powered = useRef(false);
   const gl = useThree(state => state.gl);
   const size = useThree(state => state.size);
   useLayoutEffect(() => {
@@ -166,7 +167,9 @@ export function PhoneReveal({
     const autoClear = gl.autoClear;
     try {
       gl.autoClear = true;
-      if (!sheet || blank.current) {
+      const live = p >= CONFIG.mobile.DESK.WAKE_AT || (powered.current && p >= CONFIG.mobile.DESK.SLEEP_AT);
+      if (blank.current || (!sheet && (live || powered.current))) {
+        powered.current = live;
         if (still?.current && sheet && lens) {
           lens.aspect = camera.aspect;
           lens.updateProjectionMatrix();

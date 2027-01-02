@@ -232,7 +232,7 @@ export function WorkstationScene({ navigation, hiddenOverlayRoot, readyRef, prev
   }, []);
   useFrame(() => {
     if (desktopSignalGroupRef.current) {
-      desktopSignalGroupRef.current.visible = monitorHasSignal(monitorState);
+      desktopSignalGroupRef.current.visible = !!crtScreenRef.current?.preparingFrame || monitorHasSignal(monitorState);
     }
   });
   const capturePendingRef = useRef(false);
@@ -1148,7 +1148,7 @@ export function WorkstationScene({ navigation, hiddenOverlayRoot, readyRef, prev
     const deskReveal = returningFromReader.current ? 0 : reveal;
     const cameraDelta = passage?.motion.automatic ? 0 : delta;
     if (handheld) {
-      if (!prefersReducedMotion && lens.zoom < 1) lens.time += Math.min(cameraDelta, .08);
+      if (!prefersReducedMotion && lens.zoom < 1 && reveal >= WAKE_AT) lens.time += Math.min(cameraDelta, .08);
       const focus = returningFromReader.current ? 1 :
         lens.zoom * THREE.MathUtils.smoothstep(reveal, CONFIG.mobile.PHONE.LOWER_START, CONFIG.mobile.DESK.INTERACTION_START);
       frameMobileMonitor(view, cameraTarget, planeWidth, focus, prefersReducedMotion ? 0 : lens.time);

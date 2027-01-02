@@ -3,7 +3,7 @@
 import { useLoader } from "@react-three/fiber";
 import { useTheme } from "@/context/ThemeContext";
 import { useSceneMotion } from "@/context/SceneMotionContext";
-import { Suspense, useEffect, useId, useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { Suspense, useEffect, useId, useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { CanvasTexture, ImageLoader, MathUtils, SRGBColorSpace, type MeshBasicMaterial } from "three";
 import { CONFIG } from "@/config/constants";
 import { useHeroLayout } from "@/context/HeroLayoutContext";
@@ -25,10 +25,11 @@ type PadProps = {
 };
 const S = CONFIG.toolkit;
 
-function drawing() {
+function drawing(width: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(board.width * S.DENSITY);
-  canvas.height = Math.round(board.height * S.DENSITY);
+  const density = Math.min(S.DENSITY, Math.ceil(width * S.TEXTURE_SCALE / board.width));
+  canvas.width = Math.round(board.width * density);
+  canvas.height = Math.round(board.height * density);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   const ctx = canvas.getContext("2d")!;
@@ -83,12 +84,13 @@ export function MacroPad({ pad, active, activate, ready }: PadProps) {
       leave();
     };
   }, [leave]);
-  const [surface] = useState(drawing);
+  const surface = useMemo(() => drawing(pad.width), [pad.width]);
   const material = useRef<MeshBasicMaterial>(null);
   const state = useRef({
     weights: entries.map(() => 0),
     elapsed: 0,
     dirty: true,
+    surface,
     selected: -1,
     light,
     strength: 0,
@@ -137,7 +139,8 @@ export function MacroPad({ pad, active, activate, ready }: PadProps) {
           ? target
           : MathUtils.damp(v, target, target ? S.PRESS_RATE : S.RELEASE_RATE, dt);
     });
-    if (current.dirty) {
+    if (current.dirty || current.surface !== surface) {
+      current.surface = surface;
       surface.paint(maps, current.weights, active, current.phase, light, current.strength);
       current.dirty = false;
     }

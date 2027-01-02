@@ -11,10 +11,10 @@ export function useRailMedia(film: RailFilm) {
   const mobile = useThree(({ size }) => portraitDesk(size.width, size.height));
   const reduced = usePrefersReducedMotion();
   useEffect(() => {
-    if (!mobile || !preparation) return film.load();
+    if (!preparation) return film.load();
     preparation.pending.add(film);
     const complete = () => { preparation.pending.delete(film); };
-    const release = film.load(gl, complete, !reduced);
+    const release = film.load(gl, complete, mobile && !reduced);
     return () => {
       complete();
       release();

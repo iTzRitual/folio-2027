@@ -6,7 +6,6 @@ import { CanvasTexture, MathUtils, SRGBColorSpace, type MeshBasicMaterial } from
 import { CONFIG } from "@/config/constants";
 import { useHeroLayout } from "@/context/HeroLayoutContext";
 import { ScenePreparationContext } from "@/context/ScenePreparationContext";
-import { portraitDesk } from "@/lib/mobileComposition";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { applyCurlShader } from "@/lib/detailsCurl";
 import type { DetailsLayout } from "@/lib/detailsLayout";
@@ -22,25 +21,29 @@ function createSurface(src: string) {
     const ctx = canvas.getContext("2d")!;
     const image = new Image();
     let frames = 0;
-    let previous = -1;
+    let side = 1;
     return {
         map,
         async load() {
             image.src = src;
             await image.decode();
-            canvas.width = canvas.height = image.naturalWidth;
-            frames = image.naturalHeight / canvas.width;
-            previous = -1;
+            const n = image.naturalWidth;
+            const margin = C.FRAME_MARGIN;
+            const pitch = n + margin * 2;
+            frames = image.naturalHeight / n;
+            side = Math.ceil(Math.sqrt(frames));
+            canvas.width = canvas.height = side * pitch;
+            for (let i = 0; i < frames; i++) {
+                ctx.drawImage(image, 0, i * n, n, n, (i % side) * pitch + margin, Math.floor(i / side) * pitch + margin, n, n);
+            }
+            map.repeat.setScalar(n / canvas.width);
+            map.needsUpdate = true;
         },
         paint(turn: number) {
             if (!frames) return;
             const frame = Math.round((turn + 1) * .5 * (frames - 1));
-            if (previous === frame) return;
-            const n = canvas.width;
-            ctx.clearRect(0, 0, n, n);
-            ctx.drawImage(image, 0, frame * n, n, n, 0, 0, n, n);
-            map.needsUpdate = true;
-            previous = frame;
+            const inset = C.FRAME_MARGIN / canvas.width;
+            map.offset.set((frame % side) / side + inset, 1 - (Math.floor(frame / side) + 1) / side + inset);
         },
     };
 }
@@ -53,10 +56,9 @@ export function CourseSculpture({ item, ready }: { item: Sculpture; ready: boole
     const surface = useMemo(() => createSurface(item.image), [item.image]);
     const gl = useThree(state => state.gl);
     const preparation = useContext(ScenePreparationContext);
-    const mobile = portraitDesk(size.width, size.height);
     useEffect(() => {
         let cancelled = false;
-        const pending = mobile ? preparation?.pending : undefined;
+        const pending = preparation?.pending;
         pending?.add(surface);
         void surface.load().then(() => {
             if (cancelled || !pending) return;
@@ -70,7 +72,7 @@ export function CourseSculpture({ item, ready }: { item: Sculpture; ready: boole
             pending?.delete(surface);
             surface.map.dispose();
         };
-    }, [surface, gl, preparation, mobile]);
+    }, [surface, gl, preparation]);
 
     useEffect(() => {
         if (!ready || reduced) return;

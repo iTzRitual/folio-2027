@@ -1047,6 +1047,7 @@ export const CONFIG = {
     DEPTH_Z: 2,
   },
   courses: {
+    FRAME_MARGIN: 4,
     MAX_WIDTH: 40.7, STACK_AT: 30, FLUSH_AT: 23, GAP: 1.53,
     SIZE: 4.61, INDENT: 5.55, TITLE: 1.27, LINE: 1.54,
     COMPACT: { SIZE: 2.9, INDENT: 3.36, TITLE: 1.16, LINE: 1.73 },
@@ -1062,6 +1063,7 @@ export const CONFIG = {
     COLUMNS: 3,
     GRID_WIDTH: 4.78,
     DENSITY: 174,
+    TEXTURE_SCALE: 2,
     PRESS_RATE: 28,
     RELEASE_RATE: 19,
     PREPRESS: 0.18,
