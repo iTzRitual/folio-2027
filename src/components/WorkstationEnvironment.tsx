@@ -11,7 +11,7 @@ import { SceneJourneyContext } from "@/context/SceneJourneyContext";
 import { LampPowerContext, WorkstationLighting } from "./WorkstationLighting";
 import { Fingerboard, type SkateFraming } from "./Skate/Fingerboard";
 import { Sleeve } from "./RecordContact/Sleeve";
-import { DeskFloor, StudioFloor } from "./Mobile/DeskFloor";
+import { StudioFloor } from "./Mobile/DeskFloor";
 import { Block, DesktopProxies, MusicCabinet, WallProxies } from "./WorkstationBlockout";
 
 export function WorkstationEnvironment({ width, portrait, framing }: { width: number; portrait: boolean; framing: SkateFraming }) {
@@ -66,8 +66,7 @@ export function WorkstationEnvironment({ width, portrait, framing }: { width: nu
         <DesktopProxies supportY={supportY} worldScale={scale} portrait={portrait} />
       </LampPowerContext.Provider>
     </group>
-    {lighting.mode === "day" && !portrait && journey?.contact && <StudioFloor surfaceY={supportY} />}
-    {portrait && <DeskFloor surfaceY={supportY} centerX={w.deskPosition.x} frontZ={w.deskPosition.z + deskDepth / 2} />}
+    {lighting.mode === "day" && (portrait || journey?.contact) && <StudioFloor surfaceY={supportY} />}
     <MusicCabinet supportY={supportY}>
       {journey?.contact && <Sleeve contact={journey.contact} model={resources.turntableModel} />}
       <primitive object={resources.turntableModel} position={[w.turntablePosition.x, w.turntablePosition.y, w.turntablePosition.z]} rotation={degrees(w.turntableRotation)} scale={w.turntableScale} />

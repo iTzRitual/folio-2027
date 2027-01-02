@@ -92,7 +92,7 @@ function shadowSurfaces(room: Object3D, placement: DebugSettings["workstation"],
       edges: new Vector4(.5, .52, 0, 0),
     },
   ];
-  if (floor) surfaces.push({ ...top(floor, "floor", [...furniture, find("HeadphoneHook")]), edges: new Vector4(0, 0, .12, .48) });
+  if (floor) surfaces.push({ ...top(floor, "floor", furniture), edges: new Vector4(0, 0, .12, .48) });
   if (pad) surfaces.push(top(pad, "pad", [find("Mouse")]));
   let sill: Mesh | undefined;
   find("Window")?.traverse(object => {

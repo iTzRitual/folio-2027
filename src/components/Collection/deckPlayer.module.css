@@ -201,3 +201,10 @@
   from { transform: translateY(10px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+:global(body:has([data-desk-nav])) .player[data-place=desk] {
+  bottom: max(13dvh + 22px, var(--b) + 52px);
+}
+:global(body:has([data-desk-nav])) .player[data-place=desk]:not([data-compact]) .content {
+  max-height: calc(100dvh - var(--t) - max(13dvh + 22px, var(--b) + 52px) - 48px);
+}

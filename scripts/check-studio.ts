@@ -58,7 +58,8 @@ assert.ok(.5 < mouse.roughness && mouse.roughness < surface.roughness && surface
 assert.ok(surface.color.r < ink.color.r && ink.color.r < mouse.color.r && mouse.color.r < .8);
 assert.ok(logo.emissiveIntensity > 0 && logo.emissiveIntensity < 1);
 
-for (const file of [CONFIG.workstation.HEADPHONES_MODEL_URL, CONFIG.mobile.DESK.HEADPHONES_URL]) {
+{
+  const file = CONFIG.workstation.HEADPHONES_MODEL_URL;
   const band = assetFinish(file, "Soft black headband wrap");
   const pad = assetFinish(file, "Anthracite velour");
   assert.ok(0 < band.sheen && band.sheen < pad.sheen && pad.sheen < 1);

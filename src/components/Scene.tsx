@@ -59,7 +59,7 @@ const dprByTier = {
 
 const W = CONFIG.workstation;
 const roomModels = [
-  W.KEYBOARD_MODEL_URL, W.DESK_MODEL_URL, W.TURNTABLE_MODEL_URL, W.SPEAKER_MODEL_URL,
+  W.KEYBOARD_MODEL_URL, W.DESK_MODEL_URL, W.TURNTABLE_MODEL_URL,
   W.CABINET_MODEL_URL, W.SKATEBOARD_MODEL_URL,
   W.MOUSE_MODEL_URL, W.MOUSE_PAD_MODEL_URL, W.WINDOW_MODEL_URL,
 ];
@@ -81,9 +81,9 @@ if (typeof window !== "undefined") {
 function preloadRoom() {
   useGLTF.preload(W.CRT_MODEL_URL);
   if (portraitDesk(window.innerWidth, window.innerHeight)) {
-    useGLTF.preload(CONFIG.mobile.DESK.HEADPHONES_URL);
     useGLTF.preload(CONFIG.mobile.PHONE.MODEL_URL);
   } else {
+    useGLTF.preload(W.SPEAKER_MODEL_URL);
     useGLTF.preload(W.HEADPHONES_MODEL_URL);
     useGLTF.preload(W.CONTROLLER_MODEL_URL);
   }

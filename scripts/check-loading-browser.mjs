@@ -156,8 +156,8 @@ export async function checkLoadingBrowser(devtools, sessionId, base) {
   }
   await send("Page.navigate", { url: "about:blank" });
   await wait("location.href === 'about:blank'");
-  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await send("Emulation.setDeviceMetricsOverride", { width: 1360, height: 850, deviceScaleFactor: 1, mobile: false });
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await send("Emulation.setEmulatedMedia", { features: [] });
   await send("Network.enable");
   await send("Network.setBlockedURLs", { urls: ["*edifier-r1280dbs*", "*/pressings/shelf.webp*"] });
@@ -167,9 +167,10 @@ export async function checkLoadingBrowser(devtools, sessionId, base) {
   await wait(studio + ' && !document.querySelector("[data-loader-count]")');
   assert.equal(await evaluate('document.querySelector("[data-studio-status]").dataset.studioStatus'), "ready");
   await evaluate(studio + ".click()");
-  await wait(`!!document.querySelector('button[aria-label="Log in to CRT"]:not([hidden])')`);
+  await wait(`!!document.querySelector('button[aria-label="Use TV"]:not([hidden])')`);
   assert.ok(await evaluate('performance.getEntriesByType("resource").some(r => r.name.includes("edifier-r1280dbs") && !r.transferSize)'));
   assert.ok(await evaluate('performance.getEntriesByType("resource").some(r => r.name.includes("/pressings/shelf.webp") && !r.transferSize)'));
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true });
   await send("Network.setBlockedURLs", { urls: [] });
   for (const [width, height, file] of [[390, 844, "paper.glb"], [844, 390, "phone.glb"]]) {
     await send("Page.navigate", { url: "about:blank" });
@@ -201,6 +202,8 @@ export async function checkLoadingBrowser(devtools, sessionId, base) {
     assert.equal(await evaluate('document.querySelector("[data-studio-status]").dataset.studioStatus'), "ready");
     await evaluate('scrollTo(0, document.querySelector("[data-record-distance]").offsetTop - innerHeight)');
     await wait('!!document.querySelector("[data-cv-cue]:not([hidden])")');
+    assert.ok(await evaluate(`!performance.getEntriesByType("resource").some(r =>
+      /edifier-r1280dbs|dt-990-|controller[.]glb/.test(r.name))`), "Mobile desk skips speakers, headphones and controller");
     await evaluate('document.querySelector("[data-cv-cue]").click()');
     await wait('!!document.querySelector("[data-cabinet-paper]:not([hidden])")');
     await evaluate('document.querySelector("[data-cabinet-paper]").click()');

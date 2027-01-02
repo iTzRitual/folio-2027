@@ -1761,7 +1761,7 @@ export function WorkstationScene({ navigation, hiddenOverlayRoot, readyRef, prev
     <group>
       {portrait && <MonitorFocus framing={framing} onFocus={focusMonitor} desktopHost={desktopHost} />}
       {journey?.contact && <RecordCollection room={surfaceGroupRef} framing={framing} portrait={portrait} gaming={gaming} />}
-      {journey?.contact && <SpeakerControls room={surfaceGroupRef} framing={framing} contact={journey.contact} />}
+      {!portrait && journey?.contact && <SpeakerControls room={surfaceGroupRef} framing={framing} contact={journey.contact} />}
       <SceneHints room={surfaceGroupRef} portrait={portrait} />
       {!portrait && journey?.contact && journey.visit && (
         <DeskFocus room={surfaceGroupRef} framing={framing} contact={journey.contact} visit={journey.visit}

@@ -1,5 +1,5 @@
 import { Html } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useContext, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { Group } from "three";
@@ -31,6 +31,7 @@ const exitLabel = "Back to desk";
 const hitArea = { "--range": W.RADIUS + "px", "--release": W.RELEASE_RADIUS + "px", "--touch": W.TOUCH_RADIUS + "px" } as CSSProperties;
 
 export function Wayfinding({ room, framing, onPortfolio }: Props) {
+  const mobile = useThree(({ size }) => portraitDesk(size.width, size.height));
   const journey = useContext(SceneJourneyContext);
   const contact = journey?.contact;
   const motion = useFolioStudy()?.passage?.motion;
@@ -177,9 +178,9 @@ export function Wayfinding({ room, framing, onPortfolio }: Props) {
     if (button.hidden === desk) button.hidden = !desk;
     if (home.current && home.current.hidden === showHome) home.current.hidden = !showHome;
     if (exit.hidden === (reading || resting)) exit.hidden = !reading && !resting;
-    if (desk && room.current) place(button, room.current, camera, size.width, size.height);
+    if (!mobile && desk && room.current) place(button, room.current, camera, size.width, size.height);
     if (reading || resting) {
-      const phone = portraitDesk(size.width, size.height);
+      const phone = mobile;
       const x = size.width - Math.max((phone ? .09 : W.RETURN_EDGE) * size.width, phone ? 36 : W.RADIUS);
       const shot = CONFIG.workstation.CABINET_VIEW;
       const returnY = shot.PHONE.back;
@@ -230,7 +231,7 @@ export function Wayfinding({ room, framing, onPortfolio }: Props) {
       contact?.player.attachCabinet(node);
     }} item="cabinetPlayer" data-cabinet-platter="" label={contact?.player.action ?? "Select vinyl to play"} aria-haspopup="dialog"
       className={styles.object} hidden onClick={event => contact?.player.activate(event.currentTarget, !event.detail)} />
-    <SceneAction ref={cue} label={enterLabel} data-attached-caption="" className={styles.cue} data-cv-cue="c" style={hitArea}
+    <SceneAction ref={cue} label={enterLabel} data-attached-caption="" className={styles.cue} data-cv-cue="c" data-desk-nav={mobile ? "cabinet" : undefined} style={hitArea}
       onFocus={focusCue} onPointerEnter={attract} onPointerMove={attract} onPointerLeave={release} onPointerCancel={release}
       hidden onClick={event => go("cabinet", !event.detail)}>
       <Direction label="Cabinet" caption={enterLabel} />
@@ -241,7 +242,7 @@ export function Wayfinding({ room, framing, onPortfolio }: Props) {
       <Direction label="Desk" caption={exitLabel} right />
     </SceneAction>
     <button ref={home} type="button" className={`${command.action} ${styles.portfolio}`}
-      data-studio-return="" hidden aria-label="Back to portfolio"
+      data-studio-return="" data-desk-nav={mobile ? "portfolio" : undefined} hidden aria-label="Back to portfolio"
       onClick={event => go("home", !event.detail)}>
       <span className={command.bracket}>
         <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">

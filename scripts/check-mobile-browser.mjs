@@ -358,9 +358,24 @@ export async function checkMobileBrowser(devtools, sessionId, base) {
   };
   const desk = "document.querySelector('[data-record-distance]').offsetTop - innerHeight";
   const progress = `(1 + (scrollY - (${desk})) / (1.75 * innerHeight))`;
-  for (const [width, height] of [[390, 844], [844, 390]]) {
+  for (const [width, height] of [[320, 568], [712, 265], [390, 844], [844, 390]]) {
     await resize(width, height);
     await evaluate(`scrollTo(0, ${desk})`);
+    await wait(`!!${login} && !!${cabinet}`);
+    await frames();
+    assert.ok(await evaluate(`(() => {
+      const row = Array.from(document.querySelectorAll("[data-desk-nav]:not([hidden])"));
+      const screen = ${login}.getBoundingClientRect();
+      let previous = 0;
+      return row.map(el => el.dataset.deskNav).join() === "cabinet,portfolio,vinyl" && row.every(el => {
+        const r = el.getBoundingClientRect();
+        const fits = r.width >= 44 && r.height >= 44 && r.left >= previous && r.right <= innerWidth &&
+          r.top > screen.bottom && r.bottom <= innerHeight && el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+        previous = r.right;
+        return fits;
+      });
+    })()`), `Desk navigation has three distinct touch targets below the screen at ${width} × ${height}`);
+    if (width === 320 || width === 712) continue;
     await wait(`!!${login}`);
     await flick(-1);
     assert.ok(await evaluate(`${progress} < .25`), "One downward flick crosses the phone toward Bio");

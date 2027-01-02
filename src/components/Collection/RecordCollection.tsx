@@ -409,7 +409,7 @@ export function RecordCollection({ room, framing, portrait, gaming }: Props) {
 
   return <>
     <Html calculatePosition={origin} wrapperClass="workstation-control-overlay" zIndexRange={[4, 4]}>
-      {createPortal(<SceneAction ref={button} className={styles.sleeve} label="View my vinyl collection"
+      {createPortal(<SceneAction ref={button} data-desk-nav={portrait ? "vinyl" : undefined} className={styles.sleeve} label="View my vinyl collection"
         hidden aria-haspopup="dialog" onFocus={prefetch}
         onPointerMove={event => {
           if (event.pointerType !== "touch" && !hoverAt.current) hoverAt.current = performance.now();
@@ -417,7 +417,13 @@ export function RecordCollection({ room, framing, portrait, gaming }: Props) {
         onPointerLeave={() => { hoverAt.current = 0; }}
         onClick={event => show(event.currentTarget, !event.detail || event.currentTarget.matches(":focus-visible"),
           event.currentTarget.hasAttribute("data-shelf-link") ? null : featured.id)}>
-        <Direction label="Vinyl collection" />
+        {portrait ? <span className={styles.sign} aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" fill="none">
+            <circle cx="8" cy="8" r="6.8" strokeWidth="1.6" />
+            <circle cx="8" cy="8" r="2" />
+          </svg>
+          Vinyl
+        </span> : <Direction label="Vinyl collection" />}
       </SceneAction>, document.body)}
       {createPortal(<SceneAction ref={front} hidden label="View vinyl collection" item="rack" data-cabinet-rack=""
         className={styles.object} aria-haspopup="dialog" onFocus={prefetch}

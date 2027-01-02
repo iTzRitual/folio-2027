@@ -77,9 +77,10 @@ export function mobileSpeakers(center: number, tablet: number) {
 export function mobileMonitorWidth(aspect: number, focused: boolean) {
   const desk = CONFIG.mobile.DESK;
   const tablet = MathUtils.smoothstep(aspect, .48, .82);
+  const limit = MathUtils.lerp(desk.SCREEN_HEIGHT_LIMIT, desk.WIDE_HEIGHT_LIMIT, MathUtils.smoothstep(aspect, 1, 1.4));
   return focused
     ? Math.min(desk.FOCUS_WIDTH - .06 * tablet, desk.FOCUS_HEIGHT_LIMIT / aspect)
-    : Math.min(desk.SCREEN_WIDTH - .075 * tablet, desk.SCREEN_HEIGHT_LIMIT / aspect);
+    : Math.min(desk.SCREEN_WIDTH - .075 * tablet, limit / aspect);
 }
 
 export function frameMobileMonitor(camera: PerspectiveCamera, target: Vector3, screenWidth: number, focus = 0, time = 0) {
@@ -87,7 +88,8 @@ export function frameMobileMonitor(camera: PerspectiveCamera, target: Vector3, s
   const zoom = MathUtils.smootherstep(focus, 0, 1);
   const span = 2 * Math.tan(MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
   const width = MathUtils.lerp(mobileMonitorWidth(camera.aspect, false), mobileMonitorWidth(camera.aspect, true), zoom);
-  const y = screenWidth * MathUtils.lerp(desk.SCREEN_Y, desk.FOCUS_Y, zoom);
+  const rest = MathUtils.lerp(desk.SCREEN_Y, desk.WIDE_SCREEN_Y, MathUtils.smoothstep(camera.aspect, 1, 1.4));
+  const y = screenWidth * MathUtils.lerp(rest, desk.FOCUS_Y, zoom);
   const z = CONFIG.workstation.PLANE_Z;
   const travel = screenWidth * (1 - zoom);
   const x = travel * desk.DRIFT_X * (Math.sin(time * .65) + .36 * Math.sin(time * 1.17));
