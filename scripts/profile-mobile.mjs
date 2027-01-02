@@ -230,7 +230,7 @@ export function firstTrip(route, duration) {
         if (y >= desk - 1) times.desk ??= now;
       }
       if (loader || room?.querySelector('[role=status]')?.textContent?.includes("Preparing studio")) waiting = true;
-      if (document.querySelector('button[aria-label="Log in to CRT"]:not([hidden]),button[aria-label="Back to desk"]:not([hidden])')) times.controls ??= now;
+      if (document.querySelector('button[aria-label="Use TV"]:not([hidden]),button[aria-label="Log in to CRT"]:not([hidden]),button[aria-label="Back to desk"]:not([hidden])')) times.controls ??= now;
       if (times.studio && times.controls && (route === "skull" || times.desk) &&
         now - Math.max(times.controls, times.studio, times.desk ?? 0) >= 300) {
         const resources = ["navigation", "resource"].flatMap(type => performance.getEntriesByType(type))
@@ -249,8 +249,11 @@ async function profileFirstTrip(devtools, base, folder) {
   const routes = process.env.PROFILE_ROUTE ? [process.env.PROFILE_ROUTE] : ["scroll", "skull"];
   const duration = Number(process.env.PROFILE_READ_MS ?? 3200);
   if (!Number.isFinite(duration) || duration <= 0 || routes.some(route => !["scroll", "skull"].includes(route))) throw new Error("Invalid first trip settings");
+  const desktop = process.argv.includes("--desktop-trip");
+  const cpu = Number(process.env.PROFILE_CPU ?? 1);
+  if (!Number.isFinite(cpu) || cpu < 1) throw new Error("Invalid CPU slowdown");
   for (const route of routes) {
-    for (const [width, height] of [[390, 844], [844, 390]]) {
+    for (const [width, height] of desktop ? [[1366, 768]] : [[390, 844], [844, 390]]) {
       const { browserContextId } = await devtools.send("Target.createBrowserContext");
       try {
         const { targetId } = await devtools.send("Target.createTarget", { url: "about:blank", browserContextId });
@@ -262,8 +265,12 @@ async function profileFirstTrip(devtools, base, folder) {
         await send("Network.emulateNetworkConditions", {
           offline: false, latency: 80, downloadThroughput: 1250000, uploadThroughput: 625000,
         });
-        await send("Emulation.setTouchEmulationEnabled", { enabled: true });
-        await send("Emulation.setDeviceMetricsOverride", { width, height, mobile: true, deviceScaleFactor: 2 });
+        if (cpu > 1) await send("Emulation.setCPUThrottlingRate", { rate: cpu });
+        if (desktop && process.argv.includes("--four-cores")) {
+          await send("Emulation.setHardwareConcurrencyOverride", { hardwareConcurrency: 4 });
+        }
+        if (!desktop) await send("Emulation.setTouchEmulationEnabled", { enabled: true });
+        await send("Emulation.setDeviceMetricsOverride", { width, height, mobile: !desktop, deviceScaleFactor: desktop ? 1 : 2 });
         await send("Page.addScriptToEvaluateOnNewDocument", { source: `(${firstTrip})("${route}", ${duration})` });
         await send("Page.navigate", { url: new URL("/", base).href });
         const deadline = Date.now() + 120000;
@@ -273,6 +280,8 @@ async function profileFirstTrip(devtools, base, folder) {
           await delay(250);
         }
         const trip = await evaluate("window.trip");
+        trip.device = await evaluate("({width:innerWidth, height:innerHeight, cores:navigator.hardwareConcurrency, dpr:devicePixelRatio})");
+        trip.device.cpuSlowdown = cpu;
         const { times, frames } = trip;
         const moving = frames.filter(f => f.time <= (times.desk ?? times.controls));
         const summary = summarize(moving);
