@@ -234,6 +234,7 @@ export function HeaderItem({
         {href ? (
           <a
             ref={track}
+            data-page-header=""
             href={href}
             aria-label={text}
             className={`${twinClass} relative`}
@@ -248,6 +249,7 @@ export function HeaderItem({
         ) : onActivate ? (
           <button
             ref={track}
+            data-page-header=""
             type="button"
             aria-label={text}
             className={`${twinClass} relative bg-transparent border-0 cursor-pointer`}

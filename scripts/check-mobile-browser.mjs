@@ -58,6 +58,31 @@ export async function checkMobileBrowser(devtools, sessionId, base) {
     }).map(el => [el.textContent,el.getBoundingClientRect().toJSON()])`);
     assert.deepEqual(error, [], `layout at ${width}x${height}`);
   }
+  const bar = '[...document.querySelectorAll(".js-only-app [data-page-header]")]';
+  const visibleBar = bar + '.every(node => node.getBoundingClientRect().top >= 0)';
+  const hiddenBar = bar + '.every(node => node.getBoundingClientRect().bottom <= 0)';
+  const nameTop = 'document.querySelector("[data-hero-title]").getBoundingClientRect().top';
+  for (const [width, height] of [[712, 265], [390, 844]]) {
+    await resize(width, height);
+    await evaluate("scrollTo(0, 0)");
+    await frames();
+    assert.equal(await evaluate(bar + ".length"), 3);
+    await wait(visibleBar);
+    await evaluate("scrollTo(0, innerHeight * 1.23)");
+    await wait(hiddenBar);
+    await frames();
+    const raised = await evaluate(nameTop);
+    await evaluate("scrollBy(0, -2)");
+    await evaluate("new Promise(resolve => setTimeout(resolve, 270))");
+    assert.ok(await evaluate(hiddenBar), "Minor scroll jitter keeps the mobile header hidden");
+    await evaluate("scrollBy(0, -26)");
+    await wait(visibleBar);
+    await frames();
+    assert.ok(await evaluate(nameTop) > raised + 20, "Scrolling up restores the space above the title");
+    await evaluate("scrollTo(0, 0)");
+    await wait("scrollY === 0");
+    await frames();
+  }
   const theme = await evaluate("document.documentElement.dataset.theme");
   await tap(`[...document.querySelectorAll('.js-only-app button')].find(el => el.textContent.trim() === '${theme === "light" ? "Dark" : "Light"}')`);
   await wait(`document.documentElement.dataset.theme !== "${theme}"`);
@@ -388,5 +413,5 @@ export async function checkMobileBrowser(devtools, sessionId, base) {
   await send("Page.navigate", { url: new URL(path, base).href });
   await wait(`${status} && !!${study}`);
   assert.equal(await evaluate(studyLink), repository);
-  return `PASS: mobile WebGL, eight viewports, theme, vinyl collection, CV download, pagination, email copy, phone handoff, chat draft and mailto review, ${projects.length} vertical project previews, touch entry, history, CRT login, editor launch, touch scroll, logout, reverse scroll, Safari return to Featured Projects and reduced-motion direct entry.`;
+  return `PASS: mobile WebGL, responsive viewports, directional header, theme, vinyl collection, CV download, pagination, email copy, phone handoff, chat draft and mailto review, ${projects.length} vertical project previews, touch entry, history, CRT login, editor launch, touch scroll, logout, reverse scroll, Safari return to Featured Projects and reduced-motion direct entry.`;
 }

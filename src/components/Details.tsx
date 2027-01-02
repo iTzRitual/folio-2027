@@ -69,7 +69,7 @@ export function Details({
   } = debug.curl;
 
   const { startTrigger } = useAnimationContext();
-  const { progressRef, detailsScrollRef, modelAnchorRef } = useHeroTransition();
+  const { progressRef, headerLiftRef, detailsScrollRef, modelAnchorRef } = useHeroTransition();
   const fontsReady = useFontsReady();
   const rootGroupRef = useRef<Group>(null);
   const post = useProjectPost();
@@ -141,6 +141,7 @@ export function Details({
   };
 
   const contentRestY = targetBaseY + sectionTop;
+  const restingFold = useRef(0);
 
   useLayoutEffect(() => {
     applyCurlSettings(viewport.height, titleSettledBottomY, contentRestY, {
@@ -152,6 +153,7 @@ export function Details({
       fadeAngleEnd,
       bend: prefersReducedMotion ? 0 : 1,
     });
+    restingFold.current = curlUniforms.uCurlFoldY.value;
   }, [
     viewport.height,
     titleSettledBottomY,
@@ -164,6 +166,10 @@ export function Details({
     fadeAngleEnd,
     prefersReducedMotion,
   ]);
+
+  useFrame(() => {
+    curlUniforms.uCurlFoldY.value = restingFold.current + headerLiftRef.current;
+  }, -3.25);
 
   const leftX = heroLeft - layout.sideOutset * pxTo3DWidth;
   const experienceInset = useMemo(

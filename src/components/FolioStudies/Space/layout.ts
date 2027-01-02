@@ -147,7 +147,7 @@ export function compose(layout: HeroLayoutContextType, device?: StudioDevice) {
 
 export type Typesetting = ReturnType<typeof compose>;
 export type Frame = ReturnType<Typesetting["at"]> & {
-  type: Typesetting; entry: number; progress: number; alpha: number;
+  type: Typesetting; lift: number; entry: number; progress: number; alpha: number;
   mark?: DOMRect | null; unfold?: number; wash?: number;
 };
 

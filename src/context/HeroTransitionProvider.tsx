@@ -28,6 +28,7 @@ export function HeroTransitionProvider({
   const contactHold = useFolioStudy()?.loopShader?.contactHold(size.width, size.height);
   const reducedMotion = usePrefersReducedMotion();
   const progressRef = useRef(0);
+  const headerLiftRef = useRef(0);
   const detailsScrollRef = useRef(0);
   const catchingUp = useRef(false);
   const revealProgressRef = useRef(0);
@@ -67,6 +68,7 @@ export function HeroTransitionProvider({
       value={{
         workstationReady,
         progressRef,
+        headerLiftRef,
         detailsScrollRef,
         revealProgressRef,
         loopProgressRef,

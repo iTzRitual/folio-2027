@@ -94,6 +94,7 @@ export default function ModelFixture({ initialQuality = "balanced" }: { initialQ
   const modelAnchorRef = useRef({ xFraction: 0, yFraction: 0, scale: 1 });
   const transition = useMemo<HeroTransitionContextType>(() => ({
     workstationReady: { current: true },
+    headerLiftRef: { current: 0 },
     progressRef,
     detailsScrollRef,
     revealProgressRef,

@@ -15,6 +15,7 @@ export interface ModelAnchor {
 export interface HeroTransitionContextType {
   workstationReady: MutableRefObject<boolean>;
   progressRef: MutableRefObject<number>;
+  headerLiftRef: MutableRefObject<number>;
   detailsScrollRef: MutableRefObject<number>;
   revealProgressRef: MutableRefObject<number>;
   loopProgressRef: MutableRefObject<number>;

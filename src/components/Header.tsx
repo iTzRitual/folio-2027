@@ -2,7 +2,11 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useContext, useRef } from "react";
-import type { Group } from "three";
+import { MathUtils, type Group } from "three";
+import { useHeroTransition } from "@/context/HeroTransitionContext";
+import { useProjectPost } from "@/context/WorkPreviewContext";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { rootScrollLock } from "@/lib/rootScrollLock";
 import { caseStudyStage } from "@/lib/caseStudyStage";
 import { mobileComposition } from "@/lib/mobileComposition";
 import { useHeroLayout } from "@/context/HeroLayoutContext";
@@ -46,6 +50,38 @@ export function Header() {
   const y = viewport.height / 2 - (mobile.compact ? mobile.top : CONFIG.header.MARGIN_Y_PX) * pxTo3DHeight;
 
   const root = useRef<Group>(null);
+  const { headerLiftRef, progressRef, revealProgressRef, loopProgressRef } = useHeroTransition();
+  const post = useProjectPost();
+  const reduced = usePrefersReducedMotion();
+  const bar = useRef({ anchor: 0, hidden: false, amount: 0 });
+  useFrame((_, delta) => {
+    const node = root.current;
+    if (!node) return;
+    const state = bar.current;
+    const scroll = Math.max(0, rootScrollLock.active ? rootScrollLock.y : window.scrollY);
+    const { HEADER_SCROLL: motion, HEADER_TARGET } = CONFIG.mobile.STUDIO;
+    const focused = document.activeElement?.matches("[data-page-header]:focus-visible");
+    const fixed = !mobile.studio || focused || post?.reader.joined || loopProgressRef.current > 0;
+    if (fixed || scroll === 0) {
+      state.hidden = false;
+      state.anchor = scroll;
+    } else if (revealProgressRef.current === 0) {
+      state.anchor = state.hidden ? Math.max(scroll, state.anchor) : Math.min(scroll, state.anchor);
+      if (state.hidden ? state.anchor - scroll >= motion.SHOW_PX : scroll - state.anchor >= motion.HIDE_PX) {
+        state.hidden = !state.hidden;
+        state.anchor = scroll;
+      }
+    } else {
+      state.anchor = scroll;
+    }
+    const step = fixed || reduced ? 1 : delta / motion.SECONDS;
+    state.amount = MathUtils.clamp(state.amount + (state.hidden ? step : -step), 0, 1);
+    const offset = MathUtils.smoothstep(state.amount, 0, 1);
+    node.position.y = y + offset * (mobile.top + HEADER_TARGET / 2 + 1) * pxTo3DHeight;
+    headerLiftRef.current = offset * (mobile.masthead - mobile.top) * pxTo3DHeight *
+      MathUtils.smoothstep(progressRef.current, 0, 1);
+  }, -3.5);
+
   useFrame(() => {
     if (root.current) root.current.visible = !mobile.compact || caseStudyStage.dim < .1;
     if (!pending.current) return;

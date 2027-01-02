@@ -230,6 +230,7 @@ export const CONFIG = {
       HEADER_MIN: 13,
       HEADER_MAX: 18,
       HEADER_TARGET: 44,
+      HEADER_SCROLL: { HIDE_PX: 12, SHOW_PX: 6, SECONDS: .18 },
       BODY_MIN: 16,
       BODY_MAX: 22,
       COLUMN_WIDTH: 660,

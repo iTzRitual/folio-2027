@@ -34,7 +34,7 @@ export default function Space() {
   const publication = study?.entryProgress;
   const Notes = study?.composition?.Notes;
   const Backdrop = study?.Backdrop;
-  const { progressRef, loopProgressRef } = useHeroTransition();
+  const { progressRef, loopProgressRef, headerLiftRef } = useHeroTransition();
   const reduced = usePrefersReducedMotion();
   const device = study?.device;
   const type = useMemo(() => compose(layout, device), [layout, device]);
@@ -48,15 +48,19 @@ export default function Space() {
     if (!startTrigger) intro.current = 0;
     else if (reduced || loopProgressRef.current > 0) intro.current = 1;
     else intro.current = Math.min(1, Math.max(progress * 4, intro.current + Math.min(delta, .07) / duration));
+    const lift = headerLiftRef.current;
     const previous = frame.current;
     const reader = post?.reader.joined ? post.reader : null;
     const mark = reader?.mark;
     const unfold = reader?.progress;
     const wash = reader?.wash;
-    if (previous?.type === type && previous.entry === intro.current && previous.progress === progress &&
+    if (previous?.type === type && previous.lift === lift && previous.entry === intro.current && previous.progress === progress &&
       previous.alpha === alpha && previous.mark === mark && previous.unfold === unfold && previous.wash === wash) return;
     publication?.publish(intro.current);
     const pose = type.at(reduced && type.title ? Number(progress >= .4) : progress, publication ? 1 : intro.current);
+    pose.y += lift;
+    pose.surnameY += lift;
+    pose.glassY += lift;
     if (reader?.arriving && reader.progress < 1) {
       const { first, last } = spacePose(typeset(layout.size.width, layout.size.height), 0, 1, device);
       const unit = layout.pxTo3DWidth;
@@ -66,7 +70,7 @@ export default function Space() {
       pose.y = pose.surnameY = viewport.height / 2 - first.y * unit + pose.size * SPACE.karla.baseline;
     }
     if (mark && unfold) placeMasthead(pose, mark, layout, unfold);
-    frame.current = { ...pose, type, entry: intro.current, progress, alpha, wash, unfold, mark };
+    frame.current = { ...pose, type, lift, entry: intro.current, progress, alpha, wash, unfold, mark };
   }, -3);
 
   const width = rightX - leftX;
